@@ -1,9 +1,10 @@
-const CACHE_NAME = 'painel-estudos-v5';
+const CACHE_NAME = 'painel-estudos-v6';
 const ARQUIVOS_CACHE = [
   './',
   './index.html',
   './style.css',
   './script.js',
+  './firebase-auth.js',
   './manifest.json',
   './icon.svg',
   './icon-192.png',
