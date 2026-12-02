@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Painel de Estudos</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="theme-color" content="#3b5bfd">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Estudos">
+  <style id="print-page-orientation">@page { size: A4 portrait; margin: 12mm; }</style>
+</head>
+<body data-desktop-view="painel" data-mobile-tab="painel">
+
+  <header class="topbar">
+    <div class="topbar-esq">
+      <button type="button" class="avatar-btn" id="btn-topbar-perfil" title="Editar perfil">
+        <img id="topbar-avatar-img" alt="Foto de perfil" hidden>
+        <span id="topbar-avatar-iniciais">SN</span>
+      </button>
+      <button type="button" class="perfil-texto-btn" id="topbar-perfil-texto-btn">
+        <strong id="topbar-nome-completo">Seu Nome</strong>
+        <small id="topbar-curso-sub" hidden></small>
+      </button>
+    </div>
+
+    <nav class="topbar-nav" aria-label="Navegação principal">
+      <button type="button" class="topbar-view-btn active" data-view="painel">📊 Painel</button>
+      <button type="button" class="topbar-view-btn" data-view="estudos">
+        📖 Estudos <span class="badge-nav" id="badge-pendencias-estudo" hidden>0</span>
+      </button>
+      <button type="button" class="topbar-view-btn" data-view="curso">🎓 Curso</button>
+      <button type="button" class="topbar-view-btn" data-view="imprimiveis">🖨️ Imprimíveis</button>
+    </nav>
+
+    <div class="topbar-dir">
+      <button type="button" class="btn-busca-topbar" id="btn-topbar-busca" title="Busca rápida (Ctrl + K)">
+        <span>🔍</span>
+        <span class="busca-topbar-txt">Buscar</span>
+        <kbd>Ctrl+K</kbd>
+      </button>
+      <button type="button" class="icon-btn nuvem-btn" id="btn-abrir-modal-nuvem" title="Sincronização na nuvem">
+        <span class="status-dot" id="nuvem-status-dot"></span>☁️
+      </button>
+      <button type="button" class="icon-btn" id="btn-abrir-modal-dados" title="Exportar / Importar dados">📦</button>
+      <button type="button" class="icon-btn" id="btn-tema" title="Alternar tema claro/escuro">🌙</button>
+      <button type="button" class="icon-btn" id="btn-topbar-ajuda" title="Ajuda e tutoriais">❓</button>
+      <button type="button" class="icon-btn" id="btn-topbar-config" title="Configurações">⚙️</button>
+    </div>
+  </header>
+
+  <main class="container-principal">
+    <!-- ==================== ABA 1: PAINEL GERAL ==================== -->
+    <section id="view-painel" class="view-secao">
+      <div class="hero-bar">
+        <div class="hero-info">
+          <h1 id="texto-saudacao">Olá!</h1>
+          <p class="texto-vazio" id="texto-data"></p>
+          <div class="hero-controles">
+            <div class="periodo-seletor-box">
+              <span>Período:</span>
+              <select id="select-periodo-ativo"></select>
+              <span>de <strong id="label-qtd-periodos">10</strong></span>
+              <button type="button" class="btn-mini" id="btn-editar-qtd-periodos" title="Alterar total de períodos">✎</button>
+            </div>
+            <div class="aula-atual-pill" id="widget-aula-atual">📅 Carregando aulas...</div>
+          </div>
+        </div>
+
+        <div class="pomodoro-box" id="pomodoro-widget-box">
+          <div class="pomo-topo">
+            <select id="pomo-modo-select" class="pomo-select pomo-modo-select" title="Modo do temporizador">
+              <option value="foco">🎯 Foco</option>
+              <option value="cronometro">⏱️ Cronômetro</option>
+              <option value="pausa">☕ Pausa</option>
+            </select>
+            <select id="pomo-materia-select" class="pomo-select" title="Disciplina estudada">
+              <option value="">Geral</option>
+            </select>
+          </div>
+          <div class="pomo-centro">
+            <span class="pomo-tempo" id="pomo-display">25:00</span>
+            <div class="pomo-botoes">
+              <button type="button" class="btn-primario" id="pomo-toggle-btn">▶</button>
+              <button type="button" class="btn-secundario" id="pomo-reset-btn" title="Reiniciar">↺</button>
+              <button type="button" class="btn-secundario btn-salvar-crono" id="pomo-salvar-crono-btn" title="Salvar tempo cronometrado na matéria" hidden>💾</button>
+            </div>
+          </div>
+          <div>
+            <div class="pomo-meta-texto">
+              <span id="pomo-materia-acumulado">Meta semanal</span>
+              <span id="pomo-meta-label">0.0h / 10h</span>
+            </div>
+            <div class="barra-faltas-bg">
+              <div class="barra-faltas-fill" id="pomo-meta-fill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="painel-grid">
+        <div class="coluna-stack">
+          <section class="painel">
+            <div class="painel-header">
+              <h2>📚 Matérias & Faltas</h2>
+              <span class="pill-contador" id="total-materias-badge">0</span>
+            </div>
+            <form class="form-nova-materia" id="form-materia">
+              <input type="text" id="input-materia" placeholder="Nome da matéria (ex: Cálculo I)" required>
+              <input type="color" id="input-cor-materia" value="#3b5bfd" title="Cor da matéria">
+              <input type="text" id="input-sala" placeholder="Sala (opcional)">
+              <input type="number" id="input-carga-horaria" value="60" min="10" max="300" step="5" title="Carga horária total (h)">
+              <select id="input-horas-aula" title="Duração de cada aula (1h ou 2h)">
+                <option value="1">1h/aula</option>
+                <option value="2" selected>2h/aula</option>
+                <option value="3">3h/aula</option>
+                <option value="4">4h/aula</option>
+              </select>
+              <button type="submit" class="btn-primario">+ Adicionar</button>
+            </form>
+            <div class="lista-materias" id="lista-materias"></div>
+          </section>
+
+          <section class="painel">
+            <div class="painel-header">
+              <h2>📊 Notas & Médias</h2>
+              <span class="pill-contador" id="cr-semestre-badge">CR: —</span>
+            </div>
+            <div class="lista-notas" id="lista-notas"></div>
+          </section>
+
+          <section class="painel">
+            <div class="painel-header">
+              <h2>📝 Bloco de Notas Rápidas</h2>
+              <button type="button" class="btn-mini" id="btn-limpar-bloco-notas" title="Limpar notas rápidas">Limpar</button>
+            </div>
+            <textarea id="input-bloco-notas" class="textarea-bloco-notas" rows="4" placeholder="Anote códigos de turma, avisos do professor, links temporários ou lembretes rápidos..."></textarea>
+            <div class="bloco-notas-rodape">
+              <span id="bloco-notas-status">Salvo automaticamente</span>
+              <span id="bloco-notas-chars">0 caracteres</span>
+            </div>
+          </section>
+        </div>
+
+        <div class="coluna-stack">
+          <section class="painel">
+            <div class="painel-header">
+              <h2>📋 Tarefas & Entregas (Kanban)</h2>
+              <div class="kanban-filtros-dir">
+                <select id="ordenar-kanban" class="select-compacto" title="Ordenação das colunas">
+                  <option value="manual">Ordem padrão</option>
+                  <option value="prazo">📅 Prazo mais próximo</option>
+                  <option value="prioridade">🔥 Prioridade</option>
+                </select>
+                <select id="filtro-materia-kanban" class="select-compacto">
+                  <option value="todas">Todas as matérias</option>
+                </select>
+              </div>
+            </div>
+            <form class="form-nova-tarefa" id="form-tarefa">
+              <input type="text" id="input-tarefa" placeholder="Nova tarefa ou entrega..." required>
+              <select id="select-materia-tarefa">
+                <option value="">Matéria (opcional)</option>
+              </select>
+              <select id="select-prioridade-tarefa" title="Prioridade da tarefa">
+                <option value="media">🟡 Média</option>
+                <option value="alta">🔴 Alta</option>
+                <option value="baixa">🟢 Baixa</option>
+              </select>
+              <input type="date" id="input-prazo-tarefa">
+              <button type="submit" class="btn-primario">+ Tarefa</button>
+            </form>
+            <div class="kanban-board">
+              <div class="kanban-coluna" data-status="fazer">
+                <div class="kanban-col-header">
+                  <span>📌 A Fazer</span>
+                  <span class="pill-contador" id="count-fazer">0</span>
+                </div>
+                <div class="kanban-lista" id="lista-fazer"></div>
+              </div>
+              <div class="kanban-coluna" data-status="andamento">
+                <div class="kanban-col-header">
+                  <span>⚡ Em Andamento</span>
+                  <span class="pill-contador" id="count-andamento">0</span>
+                </div>
+                <div class="kanban-lista" id="lista-andamento"></div>
+              </div>
+              <div class="kanban-coluna" data-status="concluida">
+                <div class="kanban-col-header">
+                  <span>✅ Concluídas</span>
+                  <span class="pill-contador" id="count-concluida">0</span>
+                </div>
+                <div class="kanban-lista" id="lista-concluida"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="painel">
+            <div class="painel-header">
+              <h2>⏰ Quadro de Horários <span class="pill-contador" id="horarios-periodo-tag">1º Período</span></h2>
+              <div class="horarios-controles-topo">
+                <select id="select-preset-horarios" class="select-compacto" title="Preencher faixas de horário automaticamente">
+                  <option value="">⚡ Grade rápida...</option>
+                  <option value="1h_manha">Manhã (1h em 1h: 07h–12h)</option>
+                  <option value="1h_tarde">Tarde (1h em 1h: 13h–18h)</option>
+                  <option value="1h_noite">Noite (1h em 1h: 18h–22h)</option>
+                  <option value="1h_integral">Integral (1h em 1h: 08h–18h)</option>
+                  <option value="2h_padrao">Blocos de 2h (08h–18h)</option>
+                </select>
+                <button type="button" class="btn-secundario" id="btn-add-linha">+ Horário</button>
+              </div>
+            </div>
+            <div class="tabela-scroll">
+              <table class="tabela-horarios">
+                <thead id="cabecalho-horarios">
+                  <tr>
+                    <th>Horário</th>
+                    <th data-dia="seg">Segunda</th>
+                    <th data-dia="ter">Terça</th>
+                    <th data-dia="qua">Quarta</th>
+                    <th data-dia="qui">Quinta</th>
+                    <th data-dia="sex">Sexta</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="corpo-horarios"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="painel">
+            <div class="painel-header">
+              <h2>🗓️ Calendário de Provas & Entregas</h2>
+              <button type="button" class="btn-secundario" id="btn-exportar-ics">📥 Exportar .ics</button>
+            </div>
+            <div class="cal-controles">
+              <button type="button" class="btn-mini" id="cal-prev">◀</button>
+              <strong class="cal-titulo" id="cal-mes-ano"></strong>
+              <button type="button" class="btn-mini" id="cal-next">▶</button>
+            </div>
+            <div class="cal-dias-semana">
+              <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
+            </div>
+            <div class="cal-grid" id="cal-grid"></div>
+            <div class="cal-rodape-lista">
+              <button type="button" class="btn-link-texto" id="btn-ver-proximos" style="display:none;">← Ver próximos eventos</button>
+              <div class="cal-eventos-lista" id="cal-eventos-dia"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 2: ESTUDOS & FLASHCARDS ==================== -->
+    <section id="view-estudos" class="view-secao">
+      <div class="painel">
+        <div class="painel-header">
+          <h2>📖 Central de Estudos, Revisão Espaçada & Flashcards</h2>
+          <div class="filtros-linha">
+            <select id="estudos-filtro-periodo" class="select-compacto"></select>
+            <select id="estudos-filtro-materia" class="select-compacto">
+              <option value="todas">Todas as matérias</option>
+            </select>
+            <select id="estudos-filtro-status" class="select-compacto">
+              <option value="todos">Todos os tópicos</option>
+              <option value="pendentes">Não estudados</option>
+              <option value="estudados">Estudados</option>
+              <option value="revisao">Revisão pendente (3d/7d)</option>
+            </select>
+          </div>
+        </div>
+        <div class="alerta-revisao" id="alerta-revisao-espacada" hidden></div>
+        <div id="central-links-estudos" style="margin-top:12px;"></div>
+      </div>
+      <div class="estudos-grid" id="lista-provas-estudo"></div>
+    </section>
+
+    <!-- ==================== ABA 3: HISTÓRICO DO CURSO ==================== -->
+    <section id="view-curso" class="view-secao">
+      <div class="painel">
+        <div class="painel-header">
+          <h2>🎓 Progresso Geral do Curso</h2>
+          <label class="campo-inline">
+            <span>Carga horária total do curso (h):</span>
+            <input type="number" id="input-curso-ch-total" class="input-compacto" value="3600" min="200" step="100">
+          </label>
+        </div>
+        <div class="kpis-grid" id="curso-kpis-grid"></div>
+        <div class="curso-progresso-box" id="curso-progresso-box"></div>
+      </div>
+
+      <div class="curso-graficos-grid">
+        <div class="painel">
+          <div class="painel-header">
+            <h3>📈 Evolução do CR por Período</h3>
+          </div>
+          <div id="grafico-cr-container" class="grafico-svg-box"></div>
+        </div>
+
+        <div class="painel">
+          <div class="painel-header">
+            <h3>⏱️ Horas Estudadas por Matéria</h3>
+          </div>
+          <div id="grafico-horas-container" class="grafico-svg-box"></div>
+        </div>
+      </div>
+
+      <div class="painel">
+        <div class="painel-header">
+          <h3>📅 Resumo por Período</h3>
+        </div>
+        <div class="curso-periodos-grid" id="curso-periodos-grid"></div>
+      </div>
+
+      <div class="painel">
+        <div class="painel-header">
+          <h3>📜 Histórico Completo de Disciplinas</h3>
+        </div>
+        <div class="tabela-scroll">
+          <table class="tabela-historico">
+            <thead>
+              <tr>
+                <th>Período</th>
+                <th>Disciplina</th>
+                <th>CH</th>
+                <th>Faltas</th>
+                <th>Avaliações</th>
+                <th>Média</th>
+                <th>Situação</th>
+              </tr>
+            </thead>
+            <tbody id="curso-historico-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 4: IMPRIMÍVEIS A4 ==================== -->
+    <section id="view-imprimiveis" class="view-secao">
+      <div class="painel no-print">
+        <div class="painel-header">
+          <h2>🖨️ Gerador de Folhas A4 / PDF</h2>
+          <button type="button" class="btn-primario" id="btn-executar-impressao">🖨️ Imprimir / Salvar PDF</button>
+        </div>
+        <div class="print-controles-grid">
+          <label class="campo-stack">
+            <span>Modelo do documento</span>
+            <select id="print-modelo">
+              <option value="ficha_periodo">Ficha Completa do Período</option>
+              <option value="horario">Quadro de Horários Semanal</option>
+              <option value="boletim_periodo">Boletim de Notas e Faltas</option>
+              <option value="historico_geral">Histórico Geral e CR</option>
+              <option value="roteiro_estudos">Roteiro de Provas e Estudos</option>
+              <option value="lista_tarefas">Lista de Tarefas (Kanban)</option>
+            </select>
+          </label>
+          <label class="campo-stack" id="print-periodo-wrapper">
+            <span>Período</span>
+            <select id="print-periodo"></select>
+          </label>
+          <label class="campo-stack">
+            <span>Orientação da página</span>
+            <select id="print-orientacao">
+              <option value="portrait">Retrato (Vertical)</option>
+              <option value="landscape">Paisagem (Horizontal)</option>
+            </select>
+          </label>
+        </div>
+        <div class="print-opcoes-checks">
+          <label><input type="checkbox" id="print-opt-cabecalho" checked> Cabeçalho com nome e curso</label>
+          <label><input type="checkbox" id="print-opt-salas-faltas" checked> Mostrar salas e faltas (25%)</label>
+          <label><input type="checkbox" id="print-opt-obs" checked> Incluir observações e flashcards</label>
+          <label><input type="checkbox" id="print-opt-anotacoes"> Linhas pautadas para anotações</label>
+        </div>
+      </div>
+
+      <div class="preview-a4-wrapper">
+        <div class="folha-a4" id="folha-impressao-preview"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="mobile-bottom-nav" aria-label="Navegação mobile">
+    <button type="button" class="mobile-tab-btn active" data-tab="painel">📊<span>Painel</span></button>
+    <button type="button" class="mobile-tab-btn" data-tab="estudos">📖<span>Estudos</span></button>
+    <button type="button" class="mobile-tab-btn" data-tab="curso">🎓<span>Curso</span></button>
+    <button type="button" class="mobile-tab-btn" data-tab="imprimiveis">🖨️<span>Imprimir</span></button>
+  </nav>
+
+  <!-- ==================== MODAIS ==================== -->
+
+  <!-- Modal: Quantidade de Períodos -->
+  <div class="modal-overlay" id="modal-periodos" hidden>
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <h3>Total de Períodos</h3>
+        <button type="button" class="btn-del" id="btn-fechar-modal-periodos">×</button>
+      </div>
+      <form class="modal-body" id="form-periodos">
+        <label class="campo-stack">
+          <span>Quantidade de períodos do curso (1 a 20)</span>
+          <input type="number" id="input-qtd-periodos" min="1" max="20" value="10" required>
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn-secundario" id="btn-cancelar-periodos">Cancelar</button>
+          <button type="submit" class="btn-primario">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Editar Matéria -->
+  <div class="modal-overlay" id="modal-materia" hidden>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Editar Matéria</h3>
+        <button type="button" class="btn-del" id="btn-fechar-modal-materia">×</button>
+      </div>
+      <form class="modal-body" id="form-editar-materia">
+        <input type="hidden" id="edit-materia-id">
+        <label class="campo-stack">
+          <span>Nome da matéria</span>
+          <input type="text" id="edit-materia-nome" required>
+        </label>
+        <div class="grid-2-col">
+          <label class="campo-stack">
+            <span>Período</span>
+            <select id="edit-materia-periodo"></select>
+          </label>
+          <label class="campo-stack">
+            <span>Cor</span>
+            <input type="color" id="edit-materia-cor" style="width:100%; height:36px;">
+          </label>
+        </div>
+        <div class="grid-3-col">
+          <label class="campo-stack">
+            <span>Sala</span>
+            <input type="text" id="edit-materia-sala">
+          </label>
+          <label class="campo-stack">
+            <span>Carga Horária (h)</span>
+            <input type="number" id="edit-materia-ch" min="10" max="300" step="5">
+          </label>
+          <label class="campo-stack">
+            <span>Horas/aula</span>
+            <input type="number" id="edit-materia-horas-aula" min="1" max="8">
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secundario" id="btn-cancelar-materia">Cancelar</button>
+          <button type="submit" class="btn-primario">Salvar alterações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Editar Tarefa & Checklist -->
+  <div class="modal-overlay" id="modal-tarefa" hidden>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Detalhes da Tarefa</h3>
+        <button type="button" class="btn-del" id="btn-fechar-modal-tarefa">×</button>
+      </div>
+      <form class="modal-body" id="form-editar-tarefa">
+        <input type="hidden" id="edit-tarefa-id">
+        <label class="campo-stack">
+          <span>Título da tarefa</span>
+          <input type="text" id="edit-tarefa-titulo" required>
+        </label>
+        <div class="grid-2-col">
+          <label class="campo-stack">
+            <span>Matéria</span>
+            <select id="edit-tarefa-materia"></select>
+          </label>
+          <label class="campo-stack">
+            <span>Prioridade</span>
+            <select id="edit-tarefa-prioridade">
+              <option value="alta">🔴 Alta</option>
+              <option value="media">🟡 Média</option>
+              <option value="baixa">🟢 Baixa</option>
+            </select>
+          </label>
+          <label class="campo-stack">
+            <span>Prazo</span>
+            <input type="date" id="edit-tarefa-prazo">
+          </label>
+          <label class="campo-stack">
+            <span>Coluna</span>
+            <select id="edit-tarefa-status">
+              <option value="fazer">A Fazer</option>
+              <option value="andamento">Em Andamento</option>
+              <option value="concluida">Concluída</option>
+            </select>
+          </label>
+        </div>
+        <div class="campo-stack">
+          <span>Checklist / Subtarefas</span>
+          <div class="linha-add-sub">
+            <input type="text" id="input-nova-subtarefa" placeholder="Adicionar etapa...">
+            <button type="button" class="btn-secundario" id="btn-add-subtarefa">+ Etapa</button>
+          </div>
+          <ul class="lista-sub-modal" id="lista-subtarefas-modal"></ul>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secundario" id="btn-cancelar-tarefa">Cancelar</button>
+          <button type="submit" class="btn-primario">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Perfil / Conta -->
+  <div class="modal-overlay" id="modal-conta" hidden>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Perfil do Estudante</h3>
+        <button type="button" class="btn-del" id="btn-fechar-modal-conta">×</button>
+      </div>
+      <form class="modal-body" id="form-conta">
+        <div class="perfil-foto-editor">
+          <div class="avatar-preview">
+            <img id="conta-avatar-preview-img" alt="Preview" hidden>
+            <span id="conta-avatar-preview-iniciais">SN</span>
+          </div>
+          <div class="perfil-foto-acoes">
+            <label class="btn-secundario" style="cursor:pointer;">
+              📷 Escolher foto
+              <input type="file" id="input-conta-foto" accept="image/*" hidden>
+            </label>
+            <button type="button" class="btn-mini" id="btn-remover-foto">Remover</button>
+          </div>
+        </div>
+        <div class="grid-2-col">
+          <label class="campo-stack">
+            <span>Nome</span>
+            <input type="text" id="input-conta-nome" required>
+          </label>
+          <label class="campo-stack">
+            <span>Sobrenome</span>
+            <input type="text" id="input-conta-sobrenome">
+          </label>
+        </div>
+        <label class="campo-stack">
+          <span>Curso / Instituição</span>
+          <input type="text" id="input-conta-curso" placeholder="Ex: Engenharia Mecânica - UFF">
+        </label>
+        <div class="info-box-suave">
+          <span id="conta-nuvem-resumo">Modo Local (sem conta conectada).</span>
+          <button type="button" class="btn-mini" id="btn-conta-abrir-nuvem">Configurar Nuvem</button>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secundario" id="btn-cancelar-conta">Cancelar</button>
+          <button type="submit" class="btn-primario">Salvar Perfil</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Configurações -->
+  <div class="modal-overlay" id="modal-config" hidden>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Configurações do Painel</h3>
+        <button type="button" class="btn-del" id="btn-fechar-modal-config">×</button>
+      </div>
+      <form class="modal-body" id="form-config">
+        <div class="grid-2-col">
+          <label class="campo-stack">
+            <span>Tema visual</span>
+            <select id="select-config-tema">
+              <option value="claro">☀️ Claro</option>
+              <option value="escuro">🌙 Escuro</option>
+              <option value="oled">🖤 Escuro OLED (#000)</option>
+            </select>
+          </label>
+          <label class="campo-stack">
+            <span>Cor de destaque</span>
+            <select id="select-config-cor-destaque">
+              <option value="azul">🔵 Azul Padrão</option>
+              <option value="esmeralda">🟢 Esmeralda</option>
+              <option value="roxo">🟣 Roxo</option>
+              <option value="grafite">⚫ Grafite Monocromático</option>
+            </select>
+          </label>
+          <label class="campo-stack">
+            <span>Total de períodos</span>
+            <input type="number" id="input-config-qtd-periodos" min="1" max="20">
+          </label>
+          <label class="campo-stack">
+            <span>Carga horária do curso (h)</span>
+            <input type="number" id="input-config-curso-ch" min="200" step="100">
+          </label>
+          <label class="campo-stack">
+            <span>Pomodoro Foco (min)</span>
+            <input type="number" id="input-config-foco" min="1" max="120">
+          </label>
+          <label class="campo-stack">
+            <span>Pomodoro Pausa (min)</span>
+            <input type="number" id="input-config-pausa" min="1" max="60">
+          </label>
+          <label class="campo-stack">
+            <span>Meta semanal de estudo (h)</span>
+            <input type="number" id="input-config-meta-semanal" min="0.5" step="0.5">
+          </label>
+          <label class="campo-stack">
+            <span>Horas/aula padrão</span>
+            <input type="number" id="input-config-horas-aula" min="1" max="8">
+          </label>
+          <label class="campo-stack">
+            <span>Média aprovação direta</span>
+            <input type="number" id="input-config-media-aprov" min="0" max="10" step="0.1">
+          </label>
+          <label class="campo-stack">
+            <span>Nota mínima para fazer VS</span>
+            <input type="number" id="input-config-media-vs" min="0" max="10" step="0.1">
+          </label>
+          <label class="campo-stack">
+            <span>Média final exigida após VS</span>
+            <input type="number" id="input-config-media-final-vs" min="0" max="10" step="0.1">
+          </label>
+          <label class="campo-stack">
+            <span>Contagem de faltas padrão</span>
+            <select id="select-config-modo-faltas">
+              <option value="dias">Por dias de aula</option>
+              <option value="horas">Por horas perdidas</option>
+            </select>
+          </label>
+        </div>
+        <label class="check-config-linha">
+          <input type="checkbox" id="input-config-mostrar-sabado">
+          <span>Exibir coluna de <strong>Sábado</strong> no Quadro de Horários e na impressão A4</span>
+        </label>
+        <div class="config-atalhos">
+          <button type="button" class="btn-secundario" id="btn-config-abrir-dados">📦 Backup / Turma</button>
+          <button type="button" class="btn-secundario" id="btn-config-abrir-nuvem">☁️ Nuvem</button>
+          <button type="button" class="btn-perigo" id="btn-resetar-tudo">🗑️ Resetar Tudo</button>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secundario" id="btn-cancelar-config">Cancelar</button>
+          <button type="submit" class="btn-primario">Salvar Configurações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Dados (Exportar / Importar) -->
+  <div class="modal-overlay" id="modal-dados" hidden>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Backup & Compartilhamento de Turma</h3>
+        <button type="button" class="btn-del" id="btn-fechar-modal-dados">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="card-opcao-dados">
+          <div>
+            <strong>📤 Exportar Grade da Turma</strong>
+            <p class="texto-vazio">Gera um arquivo JSON apenas com matérias, horários e provas do período atual (sem suas notas/faltas).</p>
+          </div>
+          <button type="button" class="btn-secundario" id="btn-exportar-turma">Exportar</button>
+        </div>
+        <div class="card-opcao-dados">
+          <div>
+            <strong>💾 Backup Completo</strong>
+            <p class="texto-vazio">Salva todos os seus períodos, notas, faltas, tarefas e flashcards em um arquivo JSON.</p>
+          </div>
+          <button type="button" class="btn-primario" id="btn-exportar-backup">Baixar Backup</button>
+        </div>
+        <hr class="divisor">
+        <label class="campo-stack">
+          <span>📥 Importar Backup ou Grade da Turma (.json)</span>
+          <input type="file" id="input-importar-arquivo" accept=".json,application/json">
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Sincronização na Nuvem (Firebase) -->
+  <div class="modal-overlay" id="modal-nuvem" hidden>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Sincronização na Nuvem (Opcional)</h3>
+        <button type="button" class="btn-del" id="btn-fechar-modal-nuvem">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-box-suave" id="nuvem-status-banner">Modo Local: seus dados estão salvos apenas neste navegador.</div>
+        <label class="campo-stack">
+          <span>Cole o JSON de configuração do seu projeto Firebase</span>
+          <textarea id="input-firebase-config" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
+        </label>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-primario" id="btn-salvar-firebase-config">Conectar Firebase</button>
+          <button type="button" class="btn-secundario" id="btn-limpar-firebase-config">Desconectar</button>
+        </div>
+        <div id="nuvem-auth-secao" hidden>
+          <hr class="divisor" style="margin-bottom:10px;">
+          <div id="nuvem-deslogado-box" style="display:flex; flex-direction:column; gap:8px;">
+            <button type="button" class="btn-secundario" id="btn-login-google">Entrar com Google</button>
+            <input type="email" id="input-auth-email" placeholder="E-mail">
+            <input type="password" id="input-auth-senha" placeholder="Senha">
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn-primario" id="btn-login-email">Entrar</button>
+              <button type="button" class="btn-secundario" id="btn-criar-conta-email">Criar conta</button>
+            </div>
+          </div>
+          <div id="nuvem-logado-box" hidden style="display:flex; flex-direction:column; gap:8px;">
+            <strong id="nuvem-usuario-email"></strong>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn-primario" id="btn-forcar-sync">Enviar dados agora</button>
+              <button type="button" class="btn-secundario" id="btn-logout-nuvem">Sair</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Ajuda -->
+  <div class="modal-overlay" id="modal-ajuda" hidden>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Guia Rápido do Painel</h3>
+        <button type="button" class="btn-del" id="btn-fechar-modal-ajuda">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="search" id="input-busca-ajuda" placeholder="Buscar dúvida (ex: faltas, VR, VS, simulador, .ics)...">
+        <div class="lista-tutoriais" id="lista-tutoriais">
+          <details class="tutorial-item" open>
+            <summary><strong>📏 Regra dos 25% de Faltas</strong></summary>
+            <p>O cálculo divide a carga horária da matéria pelas horas por aula para achar o total de encontros e define o limite em 25%.</p>
+          </details>
+          <details class="tutorial-item">
+            <summary><strong>🧪 Simulador "E se?" + VR e VS</strong></summary>
+            <p>Clique em "Simular" no card da matéria para testar notas hipotéticas sem alterar as oficiais. A VR preenche uma prova vazia ou substitui a menor nota.</p>
+          </details>
+          <details class="tutorial-item">
+            <summary><strong>🔔 Revisão Espaçada (3d e 7d)</strong></summary>
+            <p>Na aba Estudos, ao marcar um tópico como estudado, o sistema avisa automaticamente após 3 dias e 7 dias para revisar.</p>
+          </details>
+          <details class="tutorial-item">
+            <summary><strong>📅 Exportar Calendário (.ics)</strong></summary>
+            <p>Clique em "Exportar .ics" no calendário para importar suas datas de provas e entregas no Google Agenda, Apple ou Outlook.</p>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Busca Rápida (Ctrl + K) -->
+  <div class="modal-overlay" id="modal-busca" hidden>
+    <div class="modal-box modal-busca-box">
+      <div class="busca-modal-topo">
+        <span class="busca-icone">🔍</span>
+        <input type="search" id="input-busca-global" placeholder="Pesquisar tarefas, provas, tópicos de estudo, flashcards ou links..." autocomplete="off">
+        <button type="button" class="btn-del" id="btn-fechar-modal-busca" title="Fechar (Esc)">×</button>
+      </div>
+      <div class="busca-modal-dica">
+        <span>Navegue com ↑ ↓ • Enter para abrir • Esc para fechar</span>
+        <span id="busca-contador-resultados"></span>
+      </div>
+      <div class="lista-resultados-busca" id="lista-resultados-busca"></div>
+    </div>
+  </div>
+
+  <div class="toast-aviso" id="toast-aviso" hidden></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
