@@ -29,7 +29,6 @@ const db = getFirestore(app);
 const provider = new GoogleAuthProvider();
 
 const btnLogin = document.getElementById("btn-login-google-tela");
-const btnLogin = document.getElementById("btn-login-google");
 const statusLogin = document.getElementById("login-status");
 const barraConta = document.getElementById("barra-conta");
 const contaFoto = document.getElementById("conta-foto");
